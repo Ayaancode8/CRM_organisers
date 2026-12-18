@@ -1,0 +1,82 @@
+---
+import { ArrowRight, Banknote, CalendarDays, ChevronRight, CircleCheck, CircleDashed, Clock3, Grid2X2, Map, Plus, Store, Wallet } from 'lucide-react';
+import { Button, buttonVariants } from './ui/button';
+import ViewHeading from './ViewHeading.astro';
+import { capacity, stalls, zones, zoneStalls } from '../lib/stalls.js';
+
+const metrics = [
+  { key: 'total', label: 'Total stalls', value: capacity, note: 'Across 4 zones', icon: Grid2X2, tone: 'sage' },
+  { key: 'booked', label: 'Booked stalls', value: 0, note: 'Confirmed bookings', icon: CircleCheck, tone: 'lime' },
+  { key: 'available', label: 'Available stalls', value: capacity, note: 'Open for booking', icon: Store, tone: 'sky' },
+  { key: 'outstanding', label: 'Outstanding', value: 'PKR 0', note: 'From vendor bookings', icon: Wallet, tone: 'sand' },
+];
+---
+<section id="view-dashboard" class="view" aria-labelledby="heading-dashboard">
+  <ViewHeading id="heading-dashboard" title="Event overview" description="Track stall availability, vendor bookings, and event payments.">
+    <Button data-action="new-booking"><Plus aria-hidden="true" /> New booking</Button>
+  </ViewHeading>
+
+  <div class="metrics" aria-label="Event totals">
+    {metrics.map(({key, label, value, note, icon: Icon, tone}) => <article class="metric surface">
+      <div class="metric-heading"><span class:list={['icon-tile', tone]}><Icon aria-hidden="true" /></span><h2>{label}</h2></div>
+      <strong id={`metric-${key}`} class:list={['metric-value', key === 'outstanding' && 'is-currency']}>{value}</strong>
+      <p>{note}</p>
+    </article>)}
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="surface occupancy" aria-labelledby="occupancy-title">
+      <div class="section-heading">
+        <div><h2 id="occupancy-title">Stall occupancy</h2><p>Original venue layout</p></div>
+        <a class={buttonVariants({variant: "outline", size: "sm"})} href="#map"><Map aria-hidden="true" /> Floor map <ArrowRight aria-hidden="true" /></a>
+      </div>
+      <div class="occupancy-body">
+        <div class="occupancy-total"><strong id="occupancy-percent">0%</strong><span id="occupancy-description">0 of {capacity} stalls booked</span></div>
+        <div class="stall-matrix" aria-label="Stall occupancy by zone">
+          {zones.map(zone => <div class="matrix-row" data-zone={zone.id}>
+            <span class="matrix-label">{zone.shortName}</span>
+            <div class="matrix-cells" aria-hidden="true">
+              {zoneStalls(zone).map(id => <span data-matrix={id} class:list={['matrix-cell', !stalls[id].a && 'unavailable']} title={`Stall ${id}`} />)}
+            </div>
+            <span class="matrix-count" id={`matrix-${zone.id}`}>0/{zoneStalls(zone).filter(id => stalls[id].a).length}</span>
+          </div>)}
+        </div>
+      </div>
+      <div class="legend occupancy-legend"><span><i class="legend-swatch available"></i>Available</span><span><i class="legend-swatch booked"></i>Booked</span><span><i class="legend-swatch unavailable"></i>Unavailable</span></div>
+    </section>
+
+    <section class="surface payment-overview" aria-labelledby="payment-title">
+      <div class="section-heading"><div><h2 id="payment-title">Payment summary</h2><p>Vendor stall fees</p></div><span class="icon-tile"><Banknote aria-hidden="true" /></span></div>
+      <div class="collected-total"><span>Collected</span><strong id="fin-collected">PKR 0</strong></div>
+      <div class="collection-meter" id="collection-meter" role="progressbar" aria-label="Fees collected" aria-valuenow="0">
+        {Array.from({ length: 24 }, () => <span></span>)}
+      </div>
+      <dl class="payment-totals"><div><dt>Expected</dt><dd id="fin-total">PKR 0</dd></div><div><dt>Outstanding</dt><dd id="fin-outstanding">PKR 0</dd></div></dl>
+      <a class="payment-link" href="#reminders">View payment reminders <ArrowRight aria-hidden="true" /></a>
+    </section>
+
+    <section class="surface zone-overview" aria-labelledby="zones-title">
+      <div class="section-heading"><div><h2 id="zones-title">Bookings by zone</h2><p>Booked stalls in each area</p></div></div>
+      <div class="zone-list">
+        {zones.map(zone => <a href={`#map?zone=${zone.id}`} class="zone-row" data-zone={zone.id}>
+          <span class="zone-dot" aria-hidden="true"></span><span class="zone-title"><strong>{zone.name}</strong><small id={`zone-range-${zone.id}`}>{zone.range}</small></span>
+          <progress id={`progress-${zone.id}`} aria-label={`${zone.name} bookings`} max={zoneStalls(zone).filter(id => stalls[id].a).length} value="0"></progress>
+          <span class="zone-ratio" id={`zone-${zone.id}`}>0 booked</span><ChevronRight aria-hidden="true" />
+        </a>)}
+      </div>
+    </section>
+
+    <section class="surface activity" aria-labelledby="activity-title">
+      <div class="section-heading"><div><h2 id="activity-title">Booking activity</h2><p id="activity-date">Pakistan time</p></div><span class="icon-tile sage"><CalendarDays aria-hidden="true" /></span></div>
+      <div class="activity-counts">
+        <div><span>Today</span><strong id="da-today">0</strong></div>
+        <div><span>Yesterday</span><strong id="da-yesterday">0</strong></div>
+      </div>
+      <div class="payment-statuses" aria-label="Booking payment statuses">
+        <div><CircleCheck aria-hidden="true" /><span>Cleared</span><b id="kpi-cleared">0</b></div>
+        <div><Clock3 aria-hidden="true" /><span>Partial</span><b id="kpi-partial">0</b></div>
+        <div><CircleDashed aria-hidden="true" /><span>Pending</span><b id="kpi-pending">0</b></div>
+      </div>
+    </section>
+  </div>
+</section>

@@ -1,0 +1,48 @@
+---
+import { ArrowDownToLine, ChevronDown, Plus } from 'lucide-react';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import ViewHeading from './ViewHeading.astro';
+const categories = ['Venue Rent', 'Marketing/Ads', 'Staff/Volunteers', 'Decoration/Setup', 'Logistics', 'Utilities', 'Equipment', 'Miscellaneous'];
+---
+<section class="view" id="view-admin" aria-labelledby="heading-admin" hidden>
+  <ViewHeading id="heading-admin" title="Finance & admin" description="Track the event’s capital, operating expenses, and profit or loss.">
+    <Button variant="outline" data-action="backup" data-admin-write><ArrowDownToLine aria-hidden="true" /> Download backup</Button>
+  </ViewHeading>
+  <p class="notice" id="finance-status" role="status" hidden></p>
+  <div id="finance-summary" class="finance-summary" aria-label="Profit and loss statement"></div>
+  <div class="admin-ledgers">
+    <section class="surface ledger" aria-labelledby="capital-title">
+      <div class="section-heading"><div><h2 id="capital-title">Capital invested</h2><p>Contributions used to fund the event</p></div></div>
+      <form id="capital-form" class="ledger-form" aria-describedby="capital-error">
+        <label>Description<Input name="description" required maxLength={180} placeholder="Partner funds" /></label>
+        <label>Amount (PKR)<Input name="amount" type="number" required min="0.01" step="0.01" inputMode="decimal" placeholder="0" /></label>
+        <Button type="submit" data-admin-write><Plus aria-hidden="true" /> Add capital</Button><p class="field-error" id="capital-error" role="alert" hidden></p>
+      </form>
+      <div id="capital-list" class="ledger-list"></div>
+    </section>
+    <section class="surface ledger" aria-labelledby="expenses-title">
+      <div class="section-heading"><div><h2 id="expenses-title">Expenses</h2><p>Event costs by category</p></div></div>
+      <form id="expense-form" class="ledger-form" aria-describedby="expense-error">
+        <div class="wide"><label for="expense-category">Category</label><select id="expense-category" name="category" class="native-input">{categories.map(category => <option>{category}</option>)}</select></div>
+        <label>Description<Input name="description" required maxLength={180} placeholder="Venue deposit" /></label>
+        <label>Amount (PKR)<Input name="amount" type="number" required min="0.01" step="0.01" inputMode="decimal" placeholder="0" /></label>
+        <Button type="submit" data-admin-write><Plus aria-hidden="true" /> Add expense</Button><p class="field-error" id="expense-error" role="alert" hidden></p>
+      </form>
+      <div id="expense-list" class="ledger-list"></div>
+    </section>
+  </div>
+  <div class="admin-details">
+    <details class="surface"><summary>Expenses by category <ChevronDown aria-hidden="true" /></summary><div class="details-body" id="expense-breakdown"></div></details>
+    <details class="surface"><summary>Stall management <ChevronDown aria-hidden="true" /></summary><div class="details-body"><p class="muted">Take a stall out of circulation or make it available again.</p><div id="stall-management" class="management-grid"></div></div></details>
+    <details class="surface" id="archive-section">
+      <summary>Past events archive <ChevronDown aria-hidden="true" /></summary>
+      <div class="details-body">
+        <p class="muted">Save a snapshot of the current event’s bookings and finances.</p>
+        <form id="archive-form" class="archive-form"><label>Event name<Input name="name" required maxLength={120} placeholder="Fest Bazaar" /></label><Button type="submit" data-admin-write>Archive event</Button></form>
+        <div id="archive-list" class="ledger-list"></div>
+      </div>
+    </details>
+    <details class="surface danger-details"><summary>Reset event <ChevronDown aria-hidden="true" /></summary><div class="details-body"><p>Clear the current event’s bookings, capital, and expenses. Archived events are kept.</p><Button data-admin-write data-action="reset" variant="destructive">Reset for next event</Button></div></details>
+  </div>
+</section>

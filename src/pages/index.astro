@@ -1,0 +1,103 @@
+---
+import { ChevronRight, LayoutDashboard, LockKeyhole, Map, ReceiptText, RotateCw, Settings, UsersRound, X } from 'lucide-react';
+import Dashboard from '../components/Dashboard.astro';
+import Operations from '../components/Operations.astro';
+import Admin from '../components/Admin.astro';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import '../styles/crm.css';
+
+const operatorPin = import.meta.env.FEST_BAZAAR_OPERATOR_PIN || '';
+const adminPin = import.meta.env.FEST_BAZAAR_ADMIN_PIN || '';
+const preview = !operatorPin && !adminPin;
+const pages = [
+  { id: 'dashboard', href: '#home', label: 'Home', icon: LayoutDashboard },
+  { id: 'map', href: '#map', label: 'Map', icon: Map },
+  { id: 'bookings', href: '#bookings', label: 'Vendors', icon: UsersRound },
+  { id: 'reminders', href: '#reminders', label: 'Pay', icon: ReceiptText },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Fest Bazaar workspace for stall bookings, vendor payments, and event finances." />
+    <meta name="theme-color" content="#172c23" />
+    <title>Fest Bazaar · Organizer CRM</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body data-operator-pin={operatorPin} data-admin-pin={adminPin}>
+    <div class="workspace" id="workspace" inert={!preview}>
+      <a class="skip-link" href="#main-content">Skip to content</a>
+      <aside class="sidebar">
+        <a class="brand" href="#home" aria-label="Fest Bazaar home"><img src="/favicon.svg" width="40" height="40" alt="" /><span><strong>Fest Bazaar</strong><small>Organizer CRM</small></span></a>
+        <div class="sidebar-main">
+          <span class="nav-caption">Workspace</span>
+          <nav aria-label="Workspace" class="navigation">
+            {pages.map(({id, href, label, icon: Icon}) => <a class="nav-item" href={href} data-nav={id} aria-current={id === 'dashboard' ? 'page' : undefined}><Icon aria-hidden="true" /><span>{label}</span></a>)}
+          </nav>
+        </div>
+        <div class="sidebar-bottom">
+          <a class="nav-item" href="#admin" data-nav="admin"><Settings aria-hidden="true" /><span>Finance &amp; admin</span></a>
+          {!preview && <button type="button" class="nav-item" data-action="logout"><LockKeyhole aria-hidden="true" /><span>Lock workspace</span></button>}
+        </div>
+      </aside>
+      <div class="main-shell">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Fest Bazaar 2026</span><ChevronRight aria-hidden="true" /><span id="current-view">Home</span></div>
+          <div class="topbar-end">
+            <div class="connection" role="status"><span class="connection-dot" id="connection-dot" data-status={preview ? 'preview' : 'loading'}></span><span id="connection-label">{preview ? 'Preview mode' : 'Connecting'}</span></div>
+            {!preview && <Button variant="ghost" size="icon" aria-label="Refresh availability" data-action="refresh"><RotateCw aria-hidden="true" /></Button>}
+            <span class="workspace-avatar" aria-label="Fest Bazaar workspace">FB</span>
+          </div>
+        </header>
+        <main id="main-content" class="content" tabindex="-1">
+          <Dashboard />
+          <Operations />
+          <Admin />
+        </main>
+      </div>
+    </div>
+
+    <dialog id="access-dialog" class="access-dialog" aria-labelledby="access-title">
+      <div class="access-content">
+        <img src="/favicon.svg" width="44" height="44" alt="" />
+        <h1 id="access-title">Fest Bazaar</h1>
+        <p id="access-description">Enter your workspace PIN to continue.</p>
+        <form id="access-form">
+          <label>Workspace PIN<Input name="pin" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required autoComplete="off" aria-describedby="access-error" /></label>
+          <p class="field-error" role="alert" id="access-error" hidden></p>
+          <div class="access-actions"><Button id="cancel-access" variant="outline" data-action="cancel-access" hidden>Cancel</Button><Button type="submit">Unlock workspace</Button></div>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog id="work-dialog" class="work-dialog" aria-labelledby="dialog-title">
+      <div class="dialog-header"><div><h2 id="dialog-title"></h2><p id="dialog-subtitle" hidden></p></div>
+        <Button variant="ghost" size="icon" data-action="close-dialog" aria-label="Close dialog"><X aria-hidden="true" /></Button>
+      </div>
+      <div id="dialog-body" class="dialog-body"></div>
+      <p class="field-error dialog-error" id="dialog-error" role="alert" hidden></p>
+    </dialog>
+
+    <template id="booking-template">
+      <form id="booking-form" class="booking-form" aria-describedby="dialog-error">
+        <div class="form-pair">
+          <label>Vendor name<Input name="vendor" maxLength={120} required autoComplete="off" /></label>
+          <label>Brand name<Input name="brand" maxLength={120} required autoComplete="off" /></label>
+          <label>Phone number<Input name="phone" type="tel" required placeholder="03XXXXXXXXX" maxLength={25} /></label>
+          <label>Items or category<Input name="items" maxLength={180} /></label>
+          <label>Total fee (PKR)<Input name="total" type="number" inputMode="decimal" min="0.01" step="0.01" required /></label>
+          <label>Amount paid (PKR)<Input name="paid" type="number" inputMode="decimal" min="0" step="0.01" required defaultValue="0" /></label>
+        </div>
+        <div class="due-summary"><span>Amount due</span><output name="due">PKR 0</output></div>
+        <label id="booking-logo-field"><span>Vendor logo <small>(optional)</small></span><Input type="file" name="logo" accept="image/*" /></label>
+        <p id="booking-connection" class="notice" hidden></p>
+        <Button type="submit" id="save-booking">Confirm booking</Button>
+      </form>
+    </template>
+    <p class="toast" id="toast" role="status" hidden></p>
+    <script src="../app.js"></script>
+  </body>
+</html>

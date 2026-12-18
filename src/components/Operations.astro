@@ -1,0 +1,147 @@
+---
+import { ArrowDownRight, CircleDollarSign, ClipboardList, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import ViewHeading from './ViewHeading.astro';
+import FloorMapSelect from './FloorMapSelect';
+import { defaultFloor, minimumPieceSize, pieceTypes } from '../lib/floor-maps.js';
+import { Button, buttonVariants } from './ui/button';
+import { Input } from './ui/input';
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from './ui/empty';
+import { Table, TableHeader, TableHead, TableRow, TableBody } from './ui/table';
+import { landmarks, positions, stalls, zones } from '../lib/stalls.js';
+---
+<section class="view" id="view-map" aria-labelledby="heading-map" hidden>
+  <ViewHeading id="heading-map" title="Floor map" description="Switch floor maps, arrange stalls, or open a stall to see booking details.">
+    <Button variant="outline" data-action="add-floor-map"><Plus aria-hidden="true" /> Add floor map</Button>
+    <Button data-action="new-booking"><Plus aria-hidden="true" /> New booking</Button>
+  </ViewHeading>
+  <div class="map-layout">
+    <section class="surface map-panel" aria-labelledby="plan-title">
+      <div class="section-heading map-plan-heading">
+        <div><h2 id="plan-title">Venue plan</h2><p id="floor-plan-summary">Fest Bazaar 2026</p></div>
+        <div class="map-plan-tools">
+          <div class="floor-map-picker" id="floor-map-picker">
+            <select id="floor-map-native" class="native-input floor-map-native" aria-label="Floor map">
+              <option value={defaultFloor.id}>{defaultFloor.name}</option>
+            </select>
+            <div id="floor-map-enhancement" inert aria-hidden="true"><FloorMapSelect client:visible /></div>
+          </div>
+          <span class="icon-tile sage"><MapPin aria-hidden="true" /></span>
+        </div>
+      </div>
+      <div id="floor-view-tools" class="floor-view-tools" hidden>
+        <Button size="sm" variant="outline" id="edit-floor-layout" data-action="edit-floor-layout"><Pencil aria-hidden="true" /> <span id="floor-edit-label">Edit layout</span></Button>
+        <Button size="sm" variant="ghost" data-action="rename-floor-map">Rename map</Button>
+        <Button size="sm" variant="ghost" className="delete-floor-button" data-action="delete-floor-map"><Trash2 aria-hidden="true" /> Delete map</Button>
+      </div>
+      <div class="legend map-legend" id="floor-map-legend">
+        {zones.map(zone => <span data-zone={zone.id}><i class="zone-dot"></i>{zone.shortName}</span>)}
+        <span><i class="legend-swatch booked"></i>Booked</span><span><i class="legend-swatch unavailable"></i>Unavailable</span>
+      </div>
+      <div id="map-viewport" class="map-viewport" tabindex="0" aria-label="Scrollable venue plan">
+        <div class="map-scale" id="map-scale">
+          <div class="floor-map" id="floor-map">
+            <div id="default-floor-pieces">
+              {landmarks.map(([name, x, y]) => <span class="map-landmark" style={{ left: `${x}px`, top: `${y}px` }}>{name}</span>)}
+              {Object.entries(positions).filter(([id]) => id !== 'C5').map(([id, [x, y, w, h]]) => <button type="button"
+                class="map-stall" data-action="stall" data-layout-stall={id} data-stall={id} data-zone={stalls[id].z}
+                aria-label={`Stall ${id}, availability unverified`}
+                style={{ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` }}>{id}</button>)}
+            </div>
+            <div id="custom-floor-pieces"></div>
+            <div id="floor-resize-handles" class="floor-resize-handles" hidden>
+              {['top', 'right', 'bottom', 'left'].map(edge =>
+                <button type="button" class="floor-resize-handle" data-resize-edge={edge} aria-label={`Resize ${edge} edge`} title={`Drag the ${edge} edge to resize`}></button>
+              )}
+              {['top-left', 'top-right', 'bottom-left', 'bottom-right'].map(corner =>
+                <button type="button" class="floor-resize-handle floor-resize-corner" data-resize-edge={corner}
+                  aria-label={`Resize ${corner.replace('-', ' ')} corner`} title="Drag to resize width and height"></button>
+              )}
+            </div>
+          </div>
+          <div id="floor-empty" class="floor-empty" hidden>
+            <div><MapPin aria-hidden="true" /><strong>Empty floor map</strong><p id="floor-empty-description"></p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="surface map-index" id="map-index" aria-labelledby="map-index-title">
+      <div class="section-heading"><div><h2 id="map-index-title">Find a stall</h2><p id="map-index-count" role="status">Browse by zone</p></div></div>
+      <label class="search-control"><Search aria-hidden="true" /><span class="sr-only">Stall ID</span><Input id="stall-search" type="search" placeholder="Search stall ID" /></label>
+      <label class="field-label" for="map-zone">Zone</label>
+      <select class="native-input" id="map-zone"><option value="">All zones</option>{zones.map(zone => <option value={zone.id}>{zone.name}</option>)}</select>
+      <div class="map-index-results" id="map-index-results"></div>
+    </section>
+    <section class="surface map-index floor-editor" id="floor-editor" aria-labelledby="floor-editor-title" hidden>
+      <div class="floor-editor-tools">
+        <div class="section-heading"><div><h2 id="floor-editor-title">Layout editor</h2><p>Drag an item onto the plan, or select it to add it.</p></div></div>
+        <div class="floor-palette" id="floor-palette">
+          {pieceTypes.map(piece => <Button variant="outline" data-floor-type={piece.id} data-zone={piece.id} aria-label={`Add ${piece.name === 'Landmark' ? 'landmark' : piece.name + ' stall'}`}>
+            <span class="zone-dot" aria-hidden="true"></span>{piece.name}
+          </Button>)}
+        </div>
+        <p class="floor-keyboard-help muted" id="floor-keyboard-help">Drag a tile or use the arrow keys to move it. Drag an edge or corner to resize.</p>
+      </div>
+      <div id="floor-editor-details" class="floor-editor-details" hidden>
+        <div id="floor-item-inspector" class="floor-item-inspector" hidden>
+          <form id="floor-item-form" class="floor-item-form">
+            <label for="floor-item-label">Selected item label</label>
+            <div class="floor-label-row">
+              <Input id="floor-item-label" name="label" maxLength={22} required />
+              <Button type="submit" variant="outline" size="sm">Rename</Button>
+            </div>
+          </form>
+          <form id="floor-size-form" class="floor-size-form" aria-describedby="floor-editor-error">
+            <label>Width <Input id="floor-item-width" name="width" type="number" min={minimumPieceSize.width} step={1} required /></label>
+            <label>Height <Input id="floor-item-height" name="height" type="number" min={minimumPieceSize.height} step={1} required /></label>
+            <div class="floor-size-actions">
+              <Button type="submit" variant="outline" size="sm">Apply size</Button>
+              <Button type="button" id="reset-floor-item-size" variant="ghost" size="sm">Reset size</Button>
+            </div>
+          </form>
+          <Button id="remove-floor-item" variant="ghost" size="sm" data-action="remove-floor-item">Remove item</Button>
+        </div>
+        <p class="field-error" id="floor-editor-error" role="alert" hidden></p>
+      </div>
+      <p class="sr-only" id="floor-editor-status" role="status"></p>
+    </section>
+  </div>
+</section>
+
+<section class="view" id="view-bookings" aria-labelledby="heading-bookings" hidden>
+  <ViewHeading id="heading-bookings" title="Vendors" description="Search bookings and manage vendor details, payments, and invoices.">
+    <Button data-action="new-booking"><Plus aria-hidden="true" /> New booking</Button>
+  </ViewHeading>
+  <section class="surface list-panel" aria-labelledby="vendor-list-title">
+    <div class="section-heading list-heading"><div><h2 id="vendor-list-title">Vendor bookings</h2><p id="vendor-count" role="status">0 bookings</p></div>
+      <label class="search-control"><Search aria-hidden="true" /><span class="sr-only">Search vendor, brand, stall, or phone</span><Input id="vendor-search" type="search" placeholder="Search vendor, brand, stall, or phone" /></label>
+    </div>
+    <div id="vendor-table" hidden>
+      <Table aria-label="Vendor bookings">
+        <TableHeader><TableRow>{['Stall', 'Vendor / Brand', 'Phone', 'Payment', 'Amount due', ''].map(label => <TableHead scope="col">{label || <span class="sr-only">Booking details</span>}</TableHead>)}</TableRow></TableHeader>
+        <TableBody id="vendor-rows" />
+      </Table>
+    </div>
+    <Empty id="vendor-empty">
+      <EmptyHeader><EmptyMedia variant="icon"><ClipboardList aria-hidden="true" /></EmptyMedia><EmptyTitle id="vendor-empty-title">No bookings yet</EmptyTitle>
+      <EmptyDescription id="vendor-empty-description">Book a stall to add your first vendor to the directory.</EmptyDescription></EmptyHeader>
+      <Button id="vendor-empty-action" data-action="new-booking" variant="outline"><Plus aria-hidden="true" /> New booking</Button>
+    </Empty>
+  </section>
+</section>
+
+<section class="view" id="view-reminders" aria-labelledby="heading-reminders" hidden>
+  <ViewHeading id="heading-reminders" title="Payments" description="See what vendors owe and copy a reminder to send to them." />
+  <div class="payment-view-stats">
+    <section class="surface metric"><div class="metric-heading"><span class="icon-tile sage"><CircleDollarSign aria-hidden="true" /></span><h2>Collected</h2></div><strong class="metric-value is-currency" id="pay-collected">PKR 0</strong></section>
+    <section class="surface metric"><div class="metric-heading"><span class="icon-tile sand"><ArrowDownRight aria-hidden="true" /></span><h2>Outstanding</h2></div><strong class="metric-value is-currency" id="pay-outstanding">PKR 0</strong></section>
+  </div>
+  <section class="surface list-panel" aria-labelledby="reminder-title">
+    <div class="section-heading"><div><h2 id="reminder-title">Payment reminders</h2><p id="reminder-count" role="status">0 vendors with a balance</p></div></div>
+    <div id="reminders-list" class="reminder-list" hidden></div>
+    <Empty id="reminder-empty">
+      <EmptyHeader><EmptyMedia variant="icon"><CircleDollarSign aria-hidden="true" /></EmptyMedia><EmptyTitle id="reminder-empty-title">No outstanding payments</EmptyTitle>
+      <EmptyDescription id="reminder-empty-description">Vendors with an unpaid balance will appear here.</EmptyDescription></EmptyHeader>
+      <a class={buttonVariants({variant: "outline"})} href="#bookings">View vendors</a>
+    </Empty>
+  </section>
+</section>
